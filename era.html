@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menya Gas ERP</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#f2f2f2} header{background:#0f172a;color:#fff;padding:14px;display:flex;justify-content:space-between}
+header b span{color:#facc15} .container{max-width:1050px;margin:auto;padding:16px}
+.card{background:#fff;padding:16px;border-radius:12px;margin-bottom:14px;box-shadow:0 2px 5px rgba(0,0,0,.08)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{background:#fff;padding:16px;border-radius:12px;text-align:center} .stat b{font-size:26px;color:#ea580c}
+input,select{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;margin:6px 0}
+button{background:#ea580c;color:#fff;border:none;padding:11px 16px;border-radius:20px;font-weight:bold;cursor:pointer}
+button.green{background:#16a34a} button.dark{background:#0f172a}
+table{width:100%;border-collapse:collapse} th,td{padding:10px;border-bottom:1px solid #eee;text-align:left;font-size:14px}
+.tabs button{margin:2px} .hidden{display:none}
+</style>
+</head>
+<body>
+<header><b>🔥 Menya Gas <span>ERP</span></b><span>Matopeni, Kayole</span></header>
+<div class="container">
+<div class="grid">
+<div class="stat"><small>Today Sales</small><br><b id="todaySales">KSh 0</b></div>
+<div class="stat"><small>Total Stock (Full)</small><br><b id="totalStock">0</b></div>
+<div class="stat"><small>Empty Cylinders</small><br><b id="emptyStock">0</b></div>
+<div class="stat"><small>Money Owed (Denii)</small><br><b id="owed">KSh 0</b></div>
+</div>
+
+<div class="card tabs">
+<button onclick="showTab('sales')">💰 New Sale</button>
+<button onclick="showTab('stock')">📦 Stock</button>
+<button onclick="showTab('customers')">👥 Customers / Denii</button>
+<button onclick="showTab('money')">📊 Money Report</button>
+</div>
+
+<div id="sales" class="card">
+<h3>New Sale</h3>
+<select id="sSize"><option>13kg</option><option>6kg</option><option>22.5kg</option><option>50kg</option></select>
+<input id="sCustomer" placeholder="Customer Name e.g. Mama Njoroge">
+<select id="sPay"><option>M-Pesa</option><option>Cash</option><option>Denii (Credit)</option></select>
+<input id="sAmount" type="number" placeholder="Amount KES e.g. 3200">
+<button class="green" onclick="addSale()">Record Sale →</button>
+<p id="saleMsg"></p>
+<h4 style="margin-top:14px">Today's Sales</h4>
+<table><thead><tr><th>Customer</th><th>Size</th><th>Pay</th><th>Amount</th></tr></thead><tbody id="salesBody"></tbody></table>
+</div>
+
+<div id="stock" class="card hidden">
+<h3>Stock - Full vs Empty</h3>
+<table><thead><tr><th>Size</th><th>Full</th><th>Empty</th><th>Add Full</th></tr></thead><tbody id="stockBody"></tbody></table>
+<p style="font-size:13px;color:#666;margin-top:8px">When you sell 1, Full goes -1, Empty goes +1 automatically.</p>
+</div>
+
+<div id="customers" class="card hidden">
+<h3>Customers Who Owe (Denii)</h3>
+<table><thead><tr><th>Name</th><th>Amount Owed</th><th>Action</th></tr></thead><tbody id="deniiBody"></tbody></table>
+</div>
+
+<div id="money" class="card hidden">
+<h3>Money Report</h3>
+<p>Total Sales All Time: <b id="allSales">KSh 0</b></p>
+<p>M-Pesa Total: <b id="mpesaTotal">KSh 0</b></p>
+<p>Cash Total: <b id="cashTotal">KSh 0</b></p>
+<button class="dark" onclick="clearAll()">Reset All Data</button>
+</div>
+
+</div>
+<script>
+let sales = JSON.parse(localStorage.getItem('erp_sales')||'[]');
+let stock = JSON.parse(localStorage.getItem('erp_stock')||'null') || {"6kg":{full:20,empty:5},"13kg":{full:30,empty:10},"22.5kg":{full:10,empty:4},"50kg":{full:5,empty:2}};
+function save(){localStorage.setItem('erp_sales',JSON.stringify(sales));localStorage.setItem('erp_stock',JSON.stringify(stock)); render();}
+function showTab(id){['sales','stock','customers','money'].forEach(x=>document.getElementById(x).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');}
+function addSale(){
+ let size=document.getElementById('sSize').value, cust=document.getElementById('sCustomer').value||'Walk-in', pay=document.getElementById('sPay').value, amt=+document.getElementById('sAmount').value;
+ if(!amt){document.getElementById('saleMsg').innerText='Enter amount';return;}
+ if(stock[size].full>0){stock[size].full--; stock[size].empty++;}
+ sales.push({size,cust,pay,amt,date:new Date().toLocaleDateString()});
+ save(); document.getElementById('saleMsg').innerText='✅ Sale Saved!'; document.getElementById('sAmount').value='';
+}
+function render(){
+ let today=new Date().toLocaleDateString();
+ let todayS=sales.filter(s=>s.date===today).reduce((a,b)=>a+b.amt,0);
+ let all=sales.reduce((a,b)=>a+b.amt,0);
+ let mpesa=sales.filter(s=>s.pay==='M-Pesa').reduce((a,b)=>a+b.amt,0);
+ let cash=sales.filter(s=>s.pay==='Cash').reduce((a,b)=>a+b.amt,0);
+ let owed=sales.filter(s=>s.pay.includes('Denii')).reduce((a,b)=>a+b.amt,0);
+ let fullTotal=Object.values(stock).reduce((a,b)=>a+b.full,0);
+ let emptyTotal=Object.values(stock).reduce((a,b)=>a+b.empty,0);
+ document.getElementById('todaySales').innerText='KSh '+todayS.toLocaleString();
+ document.getElementById('allSales').innerText='KSh '+all.toLocaleString();
+ document.getElementById('mpesaTotal').innerText='KSh '+mpesa.toLocaleString();
+ document.getElementById('cashTotal').innerText='KSh '+cash.toLocaleString();
+ document.getElementById('owed').innerText='KSh '+owed.toLocaleString();
+ document.getElementById('totalStock').innerText=fullTotal;
+ document.getElementById('emptyStock').innerText=emptyTotal;
+ document.getElementById('salesBody').innerHTML=sales.slice(-10).reverse().map(s=>`<tr><td>${s.cust}</td><td>${s.size}</td><td>${s.pay}</td><td>KSh ${s.amt.toLocaleString()}</td></tr>`).join('')||'<tr><td colspan=4>No sales yet</td></tr>';
+ document.getElementById('stockBody').innerHTML=Object.keys(stock).map(k=>`<tr><td>${k}</td><td>${stock[k].full}</td><td>${stock[k].empty}</td><td><button onclick="addStock('${k}')">+1 Full</button></td></tr>`).join('');
+ let denii={}; sales.filter(s=>s.pay.includes('Denii')).forEach(s=>denii[s.cust]=(denii[s.cust]||0)+s.amt);
+ document.getElementById('deniiBody').innerHTML=Object.keys(denii).map(n=>`<tr><td>${n}</td><td>KSh ${denii[n].toLocaleString()}</td><td><button class="green" onclick="paid('${n}')">Paid</button></td></tr>`).join('')||'<tr><td colspan=3>No one owes</td></tr>';
+}
+function addStock(k){stock[k].full++; save();}
+function paid(n){sales=sales.filter(s=>!(s.cust===n&&s.pay.includes('Denii'))); save();}
+function clearAll(){if(confirm('Reset all?')){sales=[]; save();}}
+render();
+</script>
+</body>
+</html>
