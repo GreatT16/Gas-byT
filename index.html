@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GasFinder Kenya - Compare Gas Prices Countrywide</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#f2f2f2;color:#222}
+header{background:#0f172a;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header b{font-size:19px} header b span{color:#facc15}
+nav a{color:#fff;text-decoration:none;margin-left:12px;font-weight:bold;font-size:14px;cursor:pointer}
+nav a:hover{color:#facc15}
+.hero{background:#ea580c;color:#fff;padding:38px 18px;text-align:center}
+.hero h1{font-size:32px;margin-bottom:8px}
+.hero p{margin-bottom:18px}
+.container{max-width:1050px;margin:auto;padding:18px}
+.card{background:#fff;padding:18px;border-radius:12px;box-shadow:0 2px 5px rgba(0,0,0,.08);margin-bottom:14px}
+input,select{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;margin:7px 0;font-size:15px}
+button{background:#ea580c;color:#fff;border:none;padding:11px 16px;border-radius:20px;font-weight:bold;cursor:pointer;margin:4px 2px}
+button.green{background:#16a34a} button.dark{background:#0f172a} button.grey{background:#64748b}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.badge{background:#fef3c7;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.badge.green{background:#dcfce7}
+.price{font-size:24px;font-weight:bold;color:#ea580c}
+.small{font-size:13px;color:#666}
+.hidden{display:none}
+.passbox{background:#fef9c3;padding:14px;border-radius:10px;text-align:center;font-size:20px;font-weight:bold;margin:10px 0}
+footer{background:#222;color:#fff;text-align:center;padding:20px;margin-top:20px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}
+th,td{padding:10px;text-align:left;border-bottom:1px solid #eee;font-size:14px}
+</style>
+</head>
+<body>
+
+<header>
+<b>🔥 GasFinder <span>Kenya</span></b>
+<nav>
+<a onclick="show('home')">Home</a>
+<a onclick="show('compare')">Compare Prices</a>
+<a onclick="show('companies')">Companies</a>
+<a onclick="show('list')">List Your Company</a>
+<a onclick="show('auth')" id="authLink">Login / Signup</a>
+</nav>
+</header>
+
+<div class="hero">
+<h1>Find Gas Near You. Compare Prices.</h1>
+<p>Countrywide - Nairobi to Mombasa, Kisumu to Eldoret. Cheapest 6kg, 13kg, 22.5kg.</p>
+<select id="countySelect" onchange="filterCompanies()">
+<option value="">-- Select Your County --</option>
+</select>
+<input id="searchTown" placeholder="Search town / estate e.g. Kayole, Nyali, Milimani..." oninput="filterCompanies()">
+</div>
+
+<div class="container">
+
+<!-- HOME -->
+<div id="home">
+<div class="card"><h2>🔥 Today's Cheapest Near You</h2><p class="small">Select county above to filter. Prices updated by gas companies.</p><div id="homeList" class="grid"></div></div>
+<div class="card"><h2>Why GasFinder?</h2><p>✅ Compare prices before you buy &nbsp; ✅ Order via WhatsApp in 1 tap &nbsp; ✅ Any gas company can list FREE</p></div>
+</div>
+
+<!-- COMPARE -->
+<div id="compare" class="hidden">
+<div class="card"><h2>Compare Prices</h2>
+<select id="sizeSelect" onchange="filterCompanies()"><option value="13kg">13kg - Most Popular</option><option value="6kg">6kg</option><option value="22.5kg">22.5kg</option><option value="50kg">50kg</option></select>
+<table><thead><tr><th>Company</th><th>County / Town</th><th>Price</th><th>Delivery</th><th></th></tr></thead><tbody id="compareBody"></tbody></table>
+</div>
+</div>
+
+<!-- COMPANIES -->
+<div id="companies" class="hidden">
+<div class="card"><h2>All Gas Companies</h2><div id="companyList" class="grid"></div></div>
+</div>
+
+<!-- LIST COMPANY -->
+<div id="list" class="hidden">
+<div class="card"><h2>List Your Gas Company - FREE</h2>
+<p class="small">You must be logged in as a Gas Company. <a onclick="show('auth')">Login first</a></p>
+<input id="cName" placeholder="Company Name e.g. Menya Gas Supplies">
+<input id="cTown" placeholder="Town / Estate e.g. Matopeni, Kayole">
+<select id="cCounty"></select>
+<input id="cPhone" placeholder="WhatsApp Number e.g. 2547...">
+<input id="c6" type="number" placeholder="Price 6kg KES e.g. 1500">
+<input id="c13" type="number" placeholder="Price 13kg KES e.g. 3200">
+<input id="c22" type="number" placeholder="Price 22.5kg KES e.g. 5500">
+<input id="c50" type="number" placeholder="Price 50kg KES e.g. 11500">
+<input id="cDel" placeholder="Delivery Fee + Time e.g. 100 KES - 30 mins">
+<button class="green" onclick="addCompany()">Add My Company →</button>
+<p id="listMsg" class="small"></p>
+</div>
+</div>
+
+<!-- AUTH -->
+<div id="auth" class="hidden">
+<div class="card"><h2>Login / Signup</h2>
+<p class="small"><b>Login = Second Name + Random Password.</b> No email needed to login. Email only for password recovery.</p>
+<div style="display:flex;gap:8px"><button onclick="showAuth('login')" class="dark">Login</button><button onclick="showAuth('signup')">Signup</button></div>
+
+<div id="loginBox">
+<input id="loginSecond" placeholder="Second Name e.g. Menya">
+<input id="loginPass" type="password" placeholder="Random Password e.g. Menya-4829">
+<button onclick="login()">Login →</button>
+<p class="small">Demo Admin: Second Name <b>Menya</b> / Password <b>Menya-4829</b> / Email Menyathomas00@gmail.com</p>
+<p id="loginMsg"></p>
+</div>
+
+<div id="signupBox" class="hidden">
+<select id="role"><option value="customer">I am a Customer - I buy gas</option><option value="company">I am a Gas Company - I sell gas</option></select>
+<input id="firstName" placeholder="First Name e.g. Thomas">
+<input id="secondName" placeholder="Second Name e.g. Menya">
+<input id="phone" placeholder="Phone e.g. 0712345678">
+<input id="email" placeholder="Email for recovery (optional) e.g. Menyathomas00@gmail.com">
+<button class="green" onclick="signup()">Create Account + Generate My Random Password</button>
+<div id="generatedPass" class="hidden"><p>✅ Account Created! Screenshot this:</p><div class="passbox" id="passText"></div><p class="small">Your Username = Your Second Name. Your Password = Above.</p><button onclick="showAuth('login')">Go to Login →</button></div>
+<p id="signupMsg"></p>
+</div>
+</div>
+</div>
+
+<div id="welcome" class="card hidden"><h2 id="welcomeText"></h2><p id="welcomeSub" class="small"></p><button class="grey" onclick="logout()">Logout</button></div>
+
+</div>
+
+<footer><b>GasFinder Kenya</b><br><small>Built by Thomas Menya • Countrywide • 100% Free to List</small></footer>
+
+<script>
+const counties=["Baringo","Bomet","Bungoma","Busia","Elgeyo-Marakwet","Embu","Garissa","Homa Bay","Isiolo","Kajiado","Kakamega","Kericho","Kiambu","Kilifi","Kirinyaga","Kisii","Kisumu","Kitui","Kwale","Laikipia","Lamu","Machakos","Makueni","Mandera","Marsabit","Meru","Migori","Mombasa","Murang'a","Nairobi","Nakuru","Nandi","Narok","Nyamira","Nyandarua","Nyeri","Samburu","Siaya","Taita-Taveta","Tana River","Tharaka-Nithi","Trans Nzoia","Turkana","Uasin Gishu","Vihiga","Wajir","West Pokot"];
+const cs=document.getElementById('countySelect'), cc=document.getElementById('cCounty');
+counties.forEach(c=>{cs.innerHTML+=`<option>${c}</option>`; cc.innerHTML+=`<option>${c}</option>`;});
+
+let companies=JSON.parse(localStorage.getItem('gas_companies')||'null')||[
+{name:"Menya Gas Supplies",town:"Matopeni, Kayole",county:"Nairobi",phone:"254700000001",prices:{"6kg":1450,"13kg":3200,"22.5kg":5400,"50kg":11200},delivery:"100 KES - 30 mins",verified:true},
+{name:"Coast Gas Express",town:"Nyali",county:"Mombasa",phone:"254700000002",prices:{"6kg":1500,"13kg":3350,"22.5kg":5600,"50kg":11800},delivery:"150 KES - 45 mins",verified:true},
+{name:"Lake Gas Kisumu",town:"Milimani",county:"Kisumu",phone:"254700000003",prices:{"6kg":1400,"13kg":3100,"22.5kg":5300,"50kg":11000},delivery:"Free - 40 mins",verified:false},
+{name:"Eldo Gas Centre",town:"Kapsoya",county:"Uasin Gishu",phone:"254700000004",prices:{"6kg":1480,"13kg":3250,"22.5kg":5450,"50kg":11400},delivery:"100 KES - 25 mins",verified:true},
+{name:"Nakuru Flame Gas",town:"Milimani",county:"Nakuru",phone:"254700000005",prices:{"6kg":1520,"13kg":3300,"22.5kg":5500,"50kg":11500},delivery:"120 KES - 35 mins",verified:false},
+];
+let users=JSON.parse(localStorage.getItem('gas_users')||'null')||[{first:"Thomas",second:"Menya",pass:"Menya-4829",phone:"0712345678",email:"Menyathomas00@gmail.com",role:"admin"}];
+function save(){localStorage.setItem('gas_companies',JSON.stringify(companies));localStorage.setItem('gas_users',JSON.stringify(users));}
+function show(id){['home','compare','companies','list','auth'].forEach(x=>document.getElementById(x).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');filterCompanies();window.scrollTo(0,0);}
+function showAuth(t){document.getElementById('loginBox').classList.toggle('hidden',t!=='login');document.getElementById('signupBox').classList.toggle('hidden',t!=='signup');}
+function filterCompanies(){
+ let county=cs.value.toLowerCase(), town=document.getElementById('searchTown').value.toLowerCase(), size=document.getElementById('sizeSelect').value;
+ let filtered=companies.filter(c=>(!county||c.county.toLowerCase()===county)&&(!town||c.town.toLowerCase().includes(town)));
+ document.getElementById('homeList').innerHTML=filtered.map(c=>card(c,size)).join('')||'<p>No companies yet in this area. Be first to list!</p>';
+ document.getElementById('companyList').innerHTML=filtered.map(c=>card(c,size)).join('')||'<p>No companies yet.</p>';
+ document.getElementById('compareBody').innerHTML=filtered.sort((a,b)=>a.prices[size]-b.prices[size]).map(c=>`<tr><td><b>${c.name}</b> ${c.verified?'✅ Verified':''}</td><td>${c.town}, ${c.county}</td><td><b>KSh ${c.prices[size].toLocaleString()}</b></td><td>${c.delivery}</td><td><a href="https://wa.me/${c.phone}?text=${encodeURIComponent('Hi, I want '+size+' gas to my place. Price?')}" target="_blank"><button class="green">WhatsApp</button></a></td></tr>`).join('');
+}
+function card(c,size){
+ return `<div class="card"><h3>${c.name} ${c.verified?'✅':''}</h3><p class="small">${c.town}, ${c.county} • ${c.delivery}</p><p>6kg: <b>KSh ${c.prices['6kg'].toLocaleString()}</b> • 13kg: <b>KSh ${c.prices['13kg'].toLocaleString()}</b></p><p class="price">${size}: KSh ${c.prices[size].toLocaleString()}</p><a href="https://wa.me/${c.phone}?text=${encodeURIComponent('Hi '+c.name+', I want '+size+' gas')}" target="_blank"><button class="green">Order on WhatsApp →</button></a></div>`;
+}
+function signup(){
+ let first=document.getElementById('firstName').value.trim(), second=document.getElementById('secondName').value.trim(), phone=document.getElementById('phone').value.trim(), email=document.getElementById('email').value.trim(), role=document.getElementById('role').value;
+ if(!first||!second||!phone){document.getElementById('signupMsg').innerText='Fill First Name, Second Name, Phone';return;}
+ let base=second.charAt(0).toUpperCase()+second.slice(1).toLowerCase();
+ let username=base, n=2; while(users.find(u=>u.second===username)){username=base+n;n++;}
+ let pass=username+'-'+Math.floor(1000+Math.random()*9000);
+ users.push({first,second:username,pass,phone,email,role}); save();
+ document.getElementById('passText').innerText='Username: '+username+' | Password: '+pass;
+ document.getElementById('generatedPass').classList.remove('hidden');
+ document.getElementById('signupMsg').innerText='Saved! Username = '+username;
+}
+function login(){
+ let second=document.getElementById('loginSecond').value.trim(), pass=document.getElementById('loginPass').value.trim();
+ let u=users.find(x=>x.second.toLowerCase()===second.toLowerCase()&&x.pass===pass);
+ if(!u){document.getElementById('loginMsg').innerText='❌ Wrong Second Name or Password. Try again.';return;}
+ localStorage.setItem('gas_current',JSON.stringify(u));
+ document.getElementById('welcome').classList.remove('hidden');
+ document.getElementById('welcomeText').innerText='Karibu, '+u.first+' '+u.second+' 👋';
+ document.getElementById('welcomeSub').innerText='Logged in as: '+u.role.toUpperCase()+' • Username: '+u.second+' • '+(u.role==='admin'?'You are Admin - you can verify companies':'');
+ document.getElementById('authLink').innerText='Hi, '+u.second+' (Logout)';
+ document.getElementById('loginMsg').innerText='✅ Logged in!';
+ show('home');
+}
+function logout(){localStorage.removeItem('gas_current');location.reload();}
+function addCompany(){
+ let cur=JSON.parse(localStorage.getItem('gas_current')||'null');
+ if(!cur){document.getElementById('listMsg').innerText='Please login first!';show('auth');return;}
+ let c={name:document.getElementById('cName').value,town:document.getElementById('cTown').value,county:document.getElementById('cCounty').value,phone:document.getElementById('cPhone').value,prices:{"6kg":+document.getElementById('c6').value||0,"13kg":+document.getElementById('c13').value||0,"22.5kg":+document.getElementById('c22').value||0,"50kg":+document.getElementById('c50').value||0},delivery:document.getElementById('cDel').value,verified:cur.role==='admin'};
+ if(!c.name||!c.town){document.getElementById('listMsg').innerText='Fill Company Name + Town';return;}
+ companies.push(c); save(); document.getElementById('listMsg').innerText='✅ Company Added! It now appears countrywide.'; filterCompanies(); show('companies');
+}
+filterCompanies();
+</script>
+</body>
+</html>
